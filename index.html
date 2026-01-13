@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MY-STREAM | P2P Platform</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { background: #0e0e10; color: #efeff1; font-family: sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        header { background: #1f1f23; padding: 15px; border-bottom: 1px solid #303032; display: flex; justify-content: space-between; align-items: center; }
+        .main { flex: 1; display: grid; grid-template-columns: 1fr 300px; padding: 20px; gap: 20px; }
+        video { width: 100%; background: #000; border-radius: 8px; border: 2px solid #9147ff; aspect-ratio: 16/9; object-fit: cover; }
+        .panel { background: #1f1f23; padding: 20px; border-radius: 8px; }
+        .btn { background: #9147ff; color: #fff; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; margin-bottom: 10px; }
+        .btn-alt { background: #35353b; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #303032; background: #0e0e10; color: #fff; }
+        #my-id { font-weight: bold; color: #00ff41; border: 1px dashed #00ff41; padding: 5px; margin-top: 5px; display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size: 20px; font-weight: bold;">MY-STREAM <span style="color:#9147ff">LIVE</span></div>
+</header>
+
+<div class="main">
+    <div class="video-area">
+        <video id="remote-video" autoplay playsinline></video>
+        <div id="status" style="margin-top:10px; color: #adadb8;">Статус: Ожидание...</div>
+    </div>
+
+    <div class="panel">
+        <div id="streamer-tools">
+            <p style="font-size: 14px;">ШАГ 1: Стать стримером</p>
+            <button class="btn" onclick="startStream()">1. Начать трансляцию</button>
+            <div id="id-display" style="display:none; font-size: 12px;">
+                Твой ID для зрителей:
+                <span id="my-id">...</span>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #303032; margin: 20px 0;">
+
+        <div id="viewer-tools">
+            <p style="font-size: 14px;">ШАГ 2: Стать зрителем</p>
+            <input type="text" id="peer-id-input" placeholder="Введите ID стримера">
+            <button class="btn btn-alt" onclick="connectToStream()">2. Подключиться к эфиру</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let peer = new Peer(); // Создаем подключение
+    let myStream;
+    const status = document.getElementById('status');
+
+    // Когда получаем свой ID от сервера
+    peer.on('open', (id) => {
+        document.getElementById('my-id').innerText = id;
+    });
+
+    // Функция стримера
+    async function startStream() {
+        try {
+            myStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('remote-video').srcObject = myStream;
+            document.getElementById('id-display').style.display = 'block';
+            status.innerText = "Статус: Вы в эфире! Передайте ID зрителям.";
+
+            // Ответ на звонок зрителя
+            peer.on('call', (call) => {
+                call.answer(myStream); // Отправляем наш поток зрителю
+                status.innerText = "Статус: Зритель подключился!";
+            });
+        } catch (err) {
+            console.error(err);
+            alert("Нужен доступ к камере и микрофону!");
+        }
+    }
+
+    // Функция зрителя
+    function connectToStream() {
+        const connId = document.getElementById('peer-id-input').value;
+        if (!connId) return alert("Введите ID!");
+
+        status.innerText = "Статус: Подключение к стримеру...";
+        
+        // Звоним стримеру (пустой поток, так как мы только смотрим)
+        const call = peer.call(connId, new MediaStream());
+        
+        call.on('stream', (stream) => {
+            document.getElementById('remote-video').srcObject = stream;
+            status.innerText = "Статус: Смотрим прямой эфир!";
+        });
+
+        call.on('error', (err) => {
+            status.innerText = "Ошибка: Стример не найден.";
+        });
+    }
+</script>
+
+</body>
+</html>
