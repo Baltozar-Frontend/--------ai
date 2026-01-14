@@ -2,138 +2,155 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PRO-STREAM LIVE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER-STUDIO DONATE</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        :root { --main: #9147ff; --bg: #0e0e10; }
-        * { box-sizing: border-box; }
-        body { 
-            background: var(--bg); color: #fff; 
-            font-family: sans-serif; margin: 0; padding: 15px;
-            display: flex; flex-direction: column; align-items: center;
-        }
+        :root { --main: #9147ff; --bg: #000; --red: #ff4b4b; --gold: #ffeb3b; }
+        * { box-sizing: border-box; font-family: sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg); color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
-        /* Видео окно */
-        .video-box {
-            width: 100%; max-width: 800px;
-            aspect-ratio: 16/9; background: #000;
-            border: 3px solid var(--main); border-radius: 15px;
-            overflow: hidden; position: relative;
-            box-shadow: 0 0 20px rgba(145, 71, 255, 0.4);
-        }
-        video { width: 100%; height: 100%; object-fit: cover; }
+        header { height: 45px; background: #1a1a1a; display: flex; align-items: center; padding: 0 10px; justify-content: space-between; font-size: 11px; border-bottom: 1px solid #333; }
+        #id-display { color: #00ff41; border: 1px solid #00ff41; padding: 2px 6px; border-radius: 4px; }
 
-        /* Панель управления */
-        .controls {
-            width: 100%; max-width: 800px; margin-top: 20px;
-            display: flex; flex-direction: column; gap: 15px;
-        }
+        .video-container { flex: 1; position: relative; background: #000; display: flex; align-items: center; justify-content: center; }
+        video { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-        /* ОГРОМНЫЙ ID */
-        .id-card {
-            background: #1f1f23; border: 2px dashed var(--main);
-            padding: 20px; border-radius: 12px; text-align: center;
+        /* ДОНАТ АЛЕРТ */
+        #donate-alert {
+            position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.9); border: 3px solid var(--gold);
+            padding: 20px; border-radius: 15px; text-align: center;
+            display: none; z-index: 100; box-shadow: 0 0 30px var(--gold);
+            animation: pop 0.5s ease;
         }
-        .id-label { font-size: 14px; color: #adadb8; text-transform: uppercase; margin-bottom: 5px; }
-        #my-id { font-size: 28px; font-weight: bold; color: #00ff41; letter-spacing: 2px; }
+        .donate-amount { font-size: 30px; font-weight: bold; color: var(--gold); margin: 10px 0; }
+        @keyframes pop { 0% { transform: translateX(-50%) scale(0); } 100% { transform: translateX(-50%) scale(1); } }
 
-        /* Кнопки */
-        .btn {
-            padding: 20px; font-size: 18px; font-weight: bold;
-            border: none; border-radius: 10px; cursor: pointer;
-            text-transform: uppercase; transition: 0.2s;
-        }
-        .btn-start { background: var(--main); color: white; }
-        .btn-connect { background: #35353b; color: white; }
-        .btn:active { transform: scale(0.95); }
-
-        input {
-            padding: 18px; font-size: 18px; border-radius: 10px;
-            border: 2px solid #303032; background: #000; color: #fff;
-            width: 100%; outline: none; text-align: center;
-        }
-        input:focus { border-color: var(--main); }
-
-        #status { font-size: 16px; margin-top: 10px; color: #00ff41; font-weight: bold; }
+        .chat-area { height: 100px; background: #0a0a0a; border-top: 1px solid #333; display: flex; flex-direction: column; }
+        #chat-msgs { flex: 1; overflow-y: auto; padding: 5px; font-size: 12px; }
+        
+        .bottom-bar { height: 120px; background: #1a1a1a; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .btn-row { display: flex; gap: 6px; flex: 1; }
+        .btn { flex: 1; border: none; border-radius: 8px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .btn-p { background: var(--main); }
+        .btn-gold { background: var(--gold); color: #000; }
+        .btn-g { background: #333; }
+        
+        input { width: 100%; height: 35px; background: #000; border: 1px solid #444; color: #fff; padding: 0 10px; border-radius: 6px; }
     </style>
 </head>
 <body>
 
-    <div class="video-box">
-        <video id="remote-video" autoplay playsinline></video>
+<div id="donate-alert">
+    <div style="font-size: 14px; color: #fff;">НОВЫЙ ДОНАТ!</div>
+    <div id="donator-name" style="font-weight: bold; color: var(--main);">HACKER</div>
+    <div class="donate-amount" id="donate-val">500 ₽</div>
+    <div id="donate-msg" style="font-size: 12px; font-style: italic;">"Удачи на стриме!"</div>
+</div>
+
+<header>
+    <div>STUDIO <span id="v-count" style="color:var(--main)">👤 0</span></div>
+    <div id="id-display" onclick="copyId()">ID: ЗАГРУЗКА...</div>
+</header>
+
+<div class="video-container">
+    <video id="v-el" autoplay playsinline></video>
+</div>
+
+<div class="chat-area">
+    <div id="chat-msgs"></div>
+    <input type="text" id="chat-in" placeholder="Написать..." onkeypress="send(event)">
+</div>
+
+<div class="bottom-bar">
+    <div class="btn-row">
+        <button class="btn btn-p" onclick="st(1)">КАМЕРА</button>
+        <button class="btn btn-p" onclick="st(2)">ЭКРАН</button>
+        <button class="btn btn-gold" onclick="testDonate()">💰 ТЕСТ ДОНАТ</button>
     </div>
-
-    <div id="status">ОЖИДАНИЕ СИСТЕМЫ...</div>
-
-    <div class="controls">
-        <div class="id-card">
-            <div class="id-label">Твой персональный ID для связи:</div>
-            <div id="my-id">ЗАГРУЗКА...</div>
-        </div>
-
-        <button class="btn btn-start" onclick="startStream()">➔ НАЧАТЬ МОЙ СТРИМ</button>
-        
-        <div style="text-align:center; margin: 10px 0; color:#555;">ИЛИ</div>
-
-        <input type="text" id="peer-id-input" placeholder="ВСТАВЬ ID ДРУГА ТУТ">
-        <button class="btn btn-connect" onclick="connectToStream()">➔ СМОТРЕТЬ ЭФИР</button>
+    <div class="btn-row">
+        <input type="text" id="p-id" placeholder="ID стримера">
+        <button class="btn btn-g" onclick="conn()" style="flex: 0 0 80px;">WATCH</button>
     </div>
+</div>
 
 <script>
-    // Инициализация PeerJS
-    let peer = new Peer(); 
-    let myStream;
+    let peer = new Peer(), myS, cn;
+    const v = document.getElementById('v-el'), cBox = document.getElementById('chat-msgs');
+    
+    // Звук доната (генерируем программно, чтобы не искать файл)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playCoinSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
 
-    // Сразу показываем ID как только сервер его выдал
-    peer.on('open', (id) => {
-        document.getElementById('my-id').innerText = id;
-        document.getElementById('status').innerText = "ГОТОВ К РАБОТЕ";
+    peer.on('open', id => { document.getElementById('id-display').innerText = id; });
+
+    peer.on('call', call => {
+        call.answer(myS);
+        call.on('stream', s => { v.srcObject = s; });
     });
 
-    // Режим СТРИМЕРА
-    async function startStream() {
-        try {
-            document.getElementById('status').innerText = "ЗАПУСК КАМЕРЫ...";
-            myStream = await navigator.mediaDevices.getUserMedia({ 
-                video: { width: 1280, height: 720 }, // HD качество
-                audio: true 
-            });
-            document.getElementById('remote-video').srcObject = myStream;
-            document.getElementById('status').innerText = "ТРАНСЛЯЦИЯ ЗАПУЩЕНА!";
+    peer.on('connection', c => { 
+        cn = c; 
+        cn.on('data', d => {
+            if(d.type === 'donate') showDonate(d.name, d.amount, d.msg);
+            else add("Зритель", d);
+        });
+    });
 
-            // Ждем звонков
-            peer.on('call', (call) => {
-                call.answer(myStream);
-                document.getElementById('status').innerText = "ЗРИТЕЛЬ ПОДКЛЮЧИЛСЯ!";
-            });
-        } catch (err) {
-            alert("Ошибка: Проверь разрешения камеры!");
-            document.getElementById('status').innerText = "ОШИБКА КАМЕРЫ";
+    async function st(mode) {
+        myS = (mode === 1) ? 
+            await navigator.mediaDevices.getUserMedia({video:true, audio:true}) :
+            await navigator.mediaDevices.getDisplayMedia({video:true, audio:true});
+        v.srcObject = myS;
+    }
+
+    function testDonate() {
+        showDonate("Pro_Gamer", "1000", "Лучший контент, бро!");
+        if(cn) cn.send({type: 'donate', name: "Аноним", amount: "1000", msg: "Крутой стрим!"});
+    }
+
+    function showDonate(name, amount, msg) {
+        playCoinSound();
+        const el = document.getElementById('donate-alert');
+        document.getElementById('donator-name').innerText = name;
+        document.getElementById('donate-val').innerText = amount + " ₽";
+        document.getElementById('donate-msg').innerText = `"${msg}"`;
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function conn() {
+        const tid = document.getElementById('p-id').value;
+        peer.call(tid, new MediaStream()).on('stream', s => { v.srcObject = s; });
+        cn = peer.connect(tid);
+        cn.on('open', () => add("SYS", "Связь установлена"));
+    }
+
+    function send(e) {
+        if(e.key === 'Enter' && cn) {
+            cn.send(e.target.value);
+            add("Вы", e.target.value);
+            e.target.value = "";
         }
     }
 
-    // Режим ЗРИТЕЛЯ
-    function connectToStream() {
-        const connId = document.getElementById('peer-id-input').value.trim();
-        if (!connId) return alert("Сначала введи ID стримера!");
+    function add(u, t) {
+        cBox.innerHTML += `<div><b>${u}:</b> ${t}</div>`;
+        cBox.scrollTop = cBox.scrollHeight;
+    }
 
-        document.getElementById('status').innerText = "ПОДКЛЮЧЕНИЕ...";
-        
-        // Звоним стримеру
-        const call = peer.call(connId, new MediaStream());
-        
-        call.on('stream', (stream) => {
-            document.getElementById('remote-video').srcObject = stream;
-            document.getElementById('status').innerText = "ПРЯМОЙ ЭФИР: OK";
-        });
-
-        call.on('error', (err) => {
-            alert("Не удалось найти такого стримера!");
-            document.getElementById('status').innerText = "ОШИБКА СВЯЗИ";
-        });
+    function copyId() {
+        navigator.clipboard.writeText(document.getElementById('id-display').innerText);
+        alert("ID скопирован!");
     }
 </script>
-
 </body>
 </html>
